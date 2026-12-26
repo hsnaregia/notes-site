@@ -8,8 +8,9 @@ A simple Persian-language note-taking application built with vanilla JavaScript,
 - Save notes automatically to LocalStorage
 - Preserve notes after a page reload
 - Store an individual creation timestamp for each note
+- Restore legacy date fields and generate safe IDs for older records
+- Recover invalid timestamps without discarding note content
 - Display dates using the app's Persian month labels
-- Validate restored note records and recover invalid dates
 - Handle invalid or unavailable LocalStorage data gracefully
 - Keyboard shortcut: Ctrl/Cmd + Enter to save an edited note
 
@@ -17,12 +18,13 @@ A simple Persian-language note-taking application built with vanilla JavaScript,
 
 - HTML
 - CSS
-- Vanilla JavaScript
+- Vanilla JavaScript ES modules
 - Browser LocalStorage
+- Node.js built-in test runner
 
 ## Getting Started
 
-No dependencies or build tools are required.
+Requirements: Node.js 22 or later.
 
 Run a local static server from the repository root:
 
@@ -31,6 +33,16 @@ python -m http.server 8000
 ```
 
 Open `http://localhost:8000`.
+
+## Tests
+
+Run the pure note utility tests:
+
+```bash
+node --test
+```
+
+The tests cover note normalization, legacy date migration, invalid timestamp recovery, and note creation IDs.
 
 ## Data and Privacy
 
@@ -42,10 +54,13 @@ Notes are stored only in the current browser using LocalStorage. They are not up
 notes-site/
 ├── index.html
 ├── main.js
+├── note-utils.mjs
+├── package.json
 ├── style.css
-└── README.md
+└── tests/
+    └── note-utils.test.mjs
 ```
 
 ## Continuous Integration
 
-GitHub Actions runs `node --check main.js` on pull requests and pushes to `main`. This checks syntax only; persistent editing behavior still needs browser validation.
+GitHub Actions checks JavaScript module syntax and runs the note utility tests on pull requests and pushes to `main`. Note rendering and actual LocalStorage behavior still need browser verification.
