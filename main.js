@@ -1,162 +1,130 @@
-const date = new Date();
+const STORAGE_KEY = 'notes';
+const noteArea = document.getElementById('noteArea');
+const addButton = document.getElementById('addButton');
 const monthNames = [
-  "ژانویه",
-  "فوریه",
-  "مارس",
-  "آوریل",
-  "می",
-  "ژوئن",
-  "ژوئیه",
-  "اوت",
-  "سپتامبر",
-  "اکتبر",
-  "نوامبر",
-  "دسامبر",
+  'ژانویه', 'فوریه', 'مارس', 'آوریل', 'می', 'ژوئن',
+  'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر',
 ];
 
-// Function to save notes
-function save() {
-    const notes = [];
-    document.querySelectorAll(".note").forEach(note => {
-        const textTime = note.querySelector("#time").innerHTML;
-        const textWritings = note.querySelector(".writing").innerText;
-        notes.push({ textTime, textWritings });
-    });
-
-    localStorage.setItem('notes', JSON.stringify(notes));
+function readNotes() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    console.error('Could not read saved notes:', error);
+    return [];
+  }
 }
 
-// Function to load notes
-function load() {
-    const savedNotes = localStorage.getItem('notes');
-    if (savedNotes) {
-        const notes = JSON.parse(savedNotes);
-        const noteArea = document.getElementById("noteArea");
-        
-        notes.forEach(noteData => {
-            const noteDiv = document.createElement("div");
-            noteDiv.classList.add("note");
-            
-            const topDiv = document.createElement("div");
-            topDiv.classList.add("top");
-            
-            const dateDiv = document.createElement("div");
-            dateDiv.classList.add("date");
-            
-            const timeDiv = document.createElement("div");
-            timeDiv.id = "time";
-            timeDiv.innerHTML = noteData.textTime;
-            dateDiv.appendChild(timeDiv);
-            
-            const deleteDiv = document.createElement("div");
-            deleteDiv.classList.add("delete");
-            deleteDiv.innerText = "delete";
-            deleteDiv.addEventListener("click", function () {
-                noteArea.removeChild(noteDiv);
-                save(); // Save notes after deletion
-            });
-            
-            const writingDiv = document.createElement("div");
-            writingDiv.classList.add("writing");
-            writingDiv.contentEditable = false;
-            writingDiv.innerText = noteData.textWritings;
+let notes = readNotes();
 
-            const editDiv = document.createElement("div");
-            editDiv.classList.add("edit");
-            editDiv.innerText = "edit";
-            
-            editDiv.addEventListener("click", function () {
-                if (writingDiv.contentEditable === "false") {
-                    writingDiv.contentEditable = "true";
-                    editDiv.innerText = "save";
-                } else {
-                    writingDiv.contentEditable = "false";
-                    save(); // Save notes after editing
-                    editDiv.innerText = "edit";
-                }
-            });
+function saveNotes() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  } catch (error) {
+    console.error('Could not save notes:', error);
+    alert('یادداشت ذخیره نشد. فضای ذخیره‌سازی مرورگر را بررسی کن.');
+  }
+}
 
-            const downDiv = document.createElement("div");
-            downDiv.classList.add("down");
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'تاریخ نامشخص';
+  const day = date.getDate();
+  const month = monthNames[date.getMonth()];
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}   ${day}، ${month}، ${year}`;
+}
 
-            topDiv.appendChild(dateDiv);
-            topDiv.appendChild(deleteDiv);
-            topDiv.appendChild(editDiv);
-            downDiv.appendChild(writingDiv);
+function renderNote(note) {
+  const noteElement = document.createElement('article');
+  noteElement.className = 'note';
 
-            noteDiv.appendChild(topDiv);
-            noteDiv.appendChild(downDiv);
+  const top = document.createElement('div');
+  top.className = 'top';
 
-            noteArea.appendChild(noteDiv);
-        });
+  const date = document.createElement('div');
+  date.className = 'date';
+  const time = document.createElement('div');
+  time.className = 'time';
+  time.textContent = formatDate(note.createdAt);
+  date.appendChild(time);
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'delete';
+  deleteButton.textContent = 'delete';
+  deleteButton.setAttribute('aria-label', 'Delete note');
+  deleteButton.addEventListener('click', () => {
+    notes = notes.filter((item) => item.id !== note.id);
+    saveNotes();
+    noteElement.remove();
+  });
+
+  const editButton = document.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'edit';
+  editButton.textContent = 'edit';
+
+  const writing = document.createElement('div');
+  writing.className = 'writing';
+  writing.contentEditable = 'false';
+  writing.setAttribute('role', 'textbox');
+  writing.setAttribute('aria-label', 'Note content');
+  writing.textContent = note.text || '';
+
+  editButton.addEventListener('click', () => {
+    const editing = writing.contentEditable === 'true';
+    if (editing) {
+      writing.contentEditable = 'false';
+      note.text = writing.textContent.trim();
+      saveNotes();
+      editButton.textContent = 'edit';
+    } else {
+      writing.contentEditable = 'true';
+      editButton.textContent = 'save';
+      writing.focus();
     }
+  });
+
+  writing.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      editButton.click();
+    }
+  });
+
+  const down = document.createElement('div');
+  down.className = 'down';
+  down.appendChild(writing);
+  top.append(date, deleteButton, editButton);
+  noteElement.append(top, down);
+  return noteElement;
 }
 
-// Attach event listener to the Add button
-document.getElementById("addButton").addEventListener("click", function () {
-    const noteArea = document.getElementById("noteArea");
+function renderNotes() {
+  noteArea.replaceChildren();
+  notes.forEach((note) => noteArea.appendChild(renderNote(note)));
+}
 
-    const noteDiv = document.createElement("div");
-    noteDiv.classList.add("note");
-    const topDiv = document.createElement("div");
-    topDiv.classList.add("top");
-    const dateDiv = document.createElement("div");
-    dateDiv.classList.add("date");
-    const timeDiv = document.createElement("div");
-    timeDiv.id = "time";
-    dateDiv.appendChild(timeDiv);
+function addNote() {
+  const note = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    createdAt: new Date().toISOString(),
+    text: '',
+  };
+  notes.unshift(note);
+  saveNotes();
+  const element = renderNote(note);
+  noteArea.prepend(element);
+  const writing = element.querySelector('.writing');
+  const editButton = element.querySelector('.edit');
+  writing.contentEditable = 'true';
+  editButton.textContent = 'save';
+  writing.focus();
+}
 
-    const deleteDiv = document.createElement("div");
-    deleteDiv.classList.add("delete");
-    deleteDiv.innerText = "delete";
-    deleteDiv.addEventListener("click", function () {
-        noteArea.removeChild(noteDiv);
-        save(); // Save notes after deletion
-    });
-
-    const writingDiv = document.createElement("div");
-    writingDiv.classList.add("writing");
-    writingDiv.contentEditable = false;
-    writingDiv.innerText = "";
-
-    const editDiv = document.createElement("div");
-    editDiv.classList.add("edit");
-    editDiv.innerText = "edit";
-
-    editDiv.addEventListener("click", function () {
-        if (writingDiv.contentEditable === "false") {
-            writingDiv.contentEditable = "true";
-            editDiv.innerText = "save";
-        } else {
-            writingDiv.contentEditable = "false";
-            save(); // Save notes after editing
-            editDiv.innerText = "edit";
-        }
-    });
-
-    const downDiv = document.createElement("div");
-    downDiv.classList.add("down");
-
-    topDiv.appendChild(dateDiv);
-    topDiv.appendChild(deleteDiv);
-    topDiv.appendChild(editDiv);
-    downDiv.appendChild(writingDiv);
-
-    noteDiv.appendChild(topDiv);
-    noteDiv.appendChild(downDiv);
-
-    noteArea.appendChild(noteDiv);
-
-    const day = date.getDate();
-    const month = monthNames[date.getMonth()];
-    const year = date.getFullYear();
-    const hours = date.getHours();
-    const minutes = date.getMinutes().toString().padStart(2, "0");
-
-    timeDiv.innerHTML = `${hours}:${minutes}   ${day} ,${month}, ${year}`;
-
-    save(); // Save notes after adding a new one
-});
-
-// Load notes on page load
-document.addEventListener("DOMContentLoaded", load);
+addButton.addEventListener('click', addNote);
+renderNotes();
