@@ -9,7 +9,28 @@ const monthNames = [
 function readNotes() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
+    if (!Array.isArray(value)) return [];
+
+    return value
+      .map((note, index) => {
+        if (!note || typeof note !== 'object' || Array.isArray(note)) return null;
+
+        const text = typeof note.text === 'string' ? note.text : '';
+        const createdAt = note.createdAt ?? note.date ?? new Date().toISOString();
+        const date = new Date(createdAt);
+        const validDate = Number.isNaN(date.getTime())
+          ? new Date().toISOString()
+          : date.toISOString();
+
+        return {
+          id: typeof note.id === 'string' && note.id
+            ? note.id
+            : `restored-${index}-${Date.now()}`,
+          createdAt: validDate,
+          text,
+        };
+      })
+      .filter(Boolean);
   } catch (error) {
     console.error('Could not read saved notes:', error);
     return [];

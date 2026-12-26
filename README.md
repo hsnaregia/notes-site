@@ -9,6 +9,7 @@ A simple Persian-language note-taking application built with vanilla JavaScript,
 - Preserve notes after a page reload
 - Store an individual creation timestamp for each note
 - Display dates using the app's Persian month labels
+- Validate restored note records and recover invalid dates
 - Handle invalid or unavailable LocalStorage data gracefully
 - Keyboard shortcut: Ctrl/Cmd + Enter to save an edited note
 
@@ -44,3 +45,7 @@ notes-site/
 ├── style.css
 └── README.md
 ```
+
+## Continuous Integration
+
+GitHub Actions runs `node --check main.js` on pull requests and pushes to `main`. This checks syntax only; persistent editing behavior still needs browser validation.
