@@ -7,7 +7,8 @@ export function normalizeNotes(value, now = new Date().toISOString()) {
     .map((note, index) => {
       if (!note || typeof note !== "object" || Array.isArray(note)) return null;
 
-      const text = typeof note.text === "string" ? note.text : "";
+      if (typeof note.text !== "string") return null;
+      const text = note.text;
       const createdAt = toValidIsoDate(note.createdAt ?? note.date, fallbackDate);
       const id = typeof note.id === "string" && note.id.trim()
         ? note.id
