@@ -1,3 +1,5 @@
+import { createNoteRecord, normalizeNotes, toValidIsoDate } from "./note-utils.mjs";
+
 const STORAGE_KEY = 'notes';
 const noteArea = document.getElementById('noteArea');
 const addButton = document.getElementById('addButton');
@@ -8,31 +10,10 @@ const monthNames = [
 
 function readNotes() {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if (!Array.isArray(value)) return [];
-
-    return value
-      .map((note, index) => {
-        if (!note || typeof note !== 'object' || Array.isArray(note)) return null;
-
-        const text = typeof note.text === 'string' ? note.text : '';
-        const createdAt = note.createdAt ?? note.date ?? new Date().toISOString();
-        const date = new Date(createdAt);
-        const validDate = Number.isNaN(date.getTime())
-          ? new Date().toISOString()
-          : date.toISOString();
-
-        return {
-          id: typeof note.id === 'string' && note.id
-            ? note.id
-            : `restored-${index}-${Date.now()}`,
-          createdAt: validDate,
-          text,
-        };
-      })
-      .filter(Boolean);
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return normalizeNotes(value);
   } catch (error) {
-    console.error('Could not read saved notes:', error);
+    console.error("Could not read saved notes:", error);
     return [];
   }
 }
@@ -49,8 +30,9 @@ function saveNotes() {
 }
 
 function formatDate(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'تاریخ نامشخص';
+  const normalizedDate = toValidIsoDate(value, null);
+  if (!normalizedDate) return 'تاریخ نامشخص';
+  const date = new Date(normalizedDate);
   const day = date.getDate();
   const month = monthNames[date.getMonth()];
   const year = date.getFullYear();
@@ -131,19 +113,15 @@ function renderNotes() {
 }
 
 function addNote() {
-  const note = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    createdAt: new Date().toISOString(),
-    text: '',
-  };
+  const note = createNoteRecord();
   notes.unshift(note);
   saveNotes();
   const element = renderNote(note);
   noteArea.prepend(element);
-  const writing = element.querySelector('.writing');
-  const editButton = element.querySelector('.edit');
-  writing.contentEditable = 'true';
-  editButton.textContent = 'save';
+  const writing = element.querySelector(".writing");
+  const editButton = element.querySelector(".edit");
+  writing.contentEditable = "true";
+  editButton.textContent = "save";
   writing.focus();
 }
 
